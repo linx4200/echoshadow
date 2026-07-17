@@ -225,9 +225,8 @@ export default function Waveform({ fileName, playbackRate, url }: WaveformProps)
       </div>
 
       <div className="waveform-stage">
-        <div ref={containerRef} className="waveform-canvas" />
         {isReady && duration > 0 && (
-          <div className="anchor-overlay" aria-label="Audio anchors">
+          <div className="anchor-lane" aria-label="Audio anchors">
             {anchors.map((anchor) => (
               <button
                 key={anchor.id}
@@ -245,24 +244,25 @@ export default function Waveform({ fileName, playbackRate, url }: WaveformProps)
                 <span className="anchor-marker-dot" aria-hidden="true" />
               </button>
             ))}
+            {activeAnchor && (
+              <div
+                className="anchor-popover"
+                style={{ left: `${(activeAnchor.time / duration) * 100}%` }}
+                onClick={(event) => event.stopPropagation()}
+              >
+                <span className="anchor-popover-time">{formatTime(activeAnchor.time)}</span>
+                <button
+                  type="button"
+                  className="anchor-delete-button"
+                  onClick={() => handleDeleteAnchor(activeAnchor.id)}
+                >
+                  Delete
+                </button>
+              </div>
+            )}
           </div>
         )}
-        {activeAnchor && duration > 0 && (
-          <div
-            className="anchor-popover"
-            style={{ left: `${(activeAnchor.time / duration) * 100}%` }}
-            onClick={(event) => event.stopPropagation()}
-          >
-            <span className="anchor-popover-time">{formatTime(activeAnchor.time)}</span>
-            <button
-              type="button"
-              className="anchor-delete-button"
-              onClick={() => handleDeleteAnchor(activeAnchor.id)}
-            >
-              Delete
-            </button>
-          </div>
-        )}
+        <div ref={containerRef} className="waveform-canvas" />
         {!isReady && <p className="waveform-loading">Loading waveform...</p>}
       </div>
 

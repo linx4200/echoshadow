@@ -14,9 +14,9 @@
 - 当前时间已经在 0 秒时，Back to Anchor 仍可点击，不提示错误，目标仍为 0 秒。
 - 原“回到开始”按钮需要改名为 **Back to Anchor**，tooltip 为“Go to nearest anchor, or start if none”。
 - Back to Anchor 跳转后保持原播放状态：播放中触发则继续播放，暂停中触发则保持暂停。
-- 锚点需要覆盖在 waveform 上，以轻量竖线或小点展示；不新增独立轨道，视觉轻量但点击区域需要足够大。
-- Anchor 标记使用 React overlay 自绘，通过 `anchor.time / duration` 计算 waveform 上的位置；不使用 WaveSurfer Regions plugin。
-- 锚点只需要支持删除；点击 Anchor 标记只打开轻量 popover，不改变播放位置，popover 显示锚点时间和 **Delete** 操作。
+- 锚点在 waveform 上方的独立 anchor lane 中操作；红色引导线可以视觉延伸到 waveform 底部，但 waveform 主体点击仍用于定位播放。
+- Anchor 标记使用 React 自绘，通过 `anchor.time / duration` 计算水平位置；不使用 WaveSurfer Regions plugin。
+- 锚点只需要支持删除；点击 anchor lane 中的 Anchor 标记只打开轻量 popover，不改变播放位置，popover 显示锚点时间和 **Delete** 操作。
 - 点击 popover 外部、播放继续、seek 到别的位置、或加载新音频时，关闭打开中的 Anchor popover。
 - 本版不增加 Anchor 操作键盘快捷键。
 - 本轮不新增 ADR；Anchor 相关决策保留在 `CONTEXT.md`、需求状态和需求摘要中。

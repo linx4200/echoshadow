@@ -1,6 +1,6 @@
 {
   "name": "EchoShadow",
-  "description": "A minimal audio waveform player with upload, play and pause, and playback speed control.",
+  "description": "A minimal audio waveform player with upload, playback controls, speed control, and session-only anchors.",
   "requestFramePermissions": [],
   "majorCapabilities": []
 }

@@ -1,11 +1,12 @@
 # EchoShadow
 
-This repository has been reduced to a minimal audio player with four features only:
+This repository contains a minimal audio practice player with these features:
 
 - Upload one audio file from disk
 - Render the waveform
 - Play and pause playback
 - Switch playback speed
+- Add, view, navigate to, and delete session-only audio anchors
 
 ## Run locally
 

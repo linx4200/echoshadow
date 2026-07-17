@@ -215,7 +215,8 @@ button {
 
 .waveform-stage {
   position: relative;
-  min-height: 184px;
+  --waveform-canvas-height: 160px;
+  min-height: 222px;
   padding: 12px;
   overflow: visible;
   border-radius: 20px;
@@ -223,6 +224,8 @@ button {
 }
 
 .waveform-canvas {
+  position: relative;
+  z-index: 1;
   width: 100%;
 }
 
@@ -233,23 +236,25 @@ button {
   font-size: 0.9rem;
 }
 
-.anchor-overlay {
-  position: absolute;
-  inset: 12px;
-  z-index: 2;
-  pointer-events: none;
+.anchor-lane {
+  position: relative;
+  z-index: 3;
+  height: 42px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.35);
 }
 
 .anchor-marker {
   position: absolute;
-  top: -4px;
-  bottom: -4px;
+  top: 0;
+  bottom: 0;
   width: 48px;
   padding: 0;
   border: 0;
   border-radius: 999px;
   background: rgba(220, 38, 38, 0.001);
   color: #dc2626;
+  cursor: pointer;
   transform: translateX(-50%);
   pointer-events: auto;
 }
@@ -257,20 +262,21 @@ button {
 .anchor-marker::before {
   content: "";
   position: absolute;
-  top: 16px;
-  bottom: 16px;
+  top: 12px;
+  height: calc(42px + 8px + var(--waveform-canvas-height) - 12px);
   left: 50%;
   width: 3px;
   border-radius: 999px;
   background: currentColor;
   opacity: 0.82;
   transform: translateX(-50%);
+  pointer-events: none;
 }
 
 .anchor-marker::after {
   content: "";
   position: absolute;
-  inset: 4px 11px;
+  inset: 4px 10px;
   border-radius: 999px;
   background: currentColor;
   opacity: 0;
@@ -280,7 +286,7 @@ button {
 .anchor-marker-dot {
   position: absolute;
   z-index: 1;
-  top: 12px;
+  top: 7px;
   left: 50%;
   width: 12px;
   height: 12px;
@@ -309,7 +315,7 @@ button {
 .anchor-popover {
   position: absolute;
   z-index: 5;
-  top: 22px;
+  top: 30px;
   display: flex;
   align-items: center;
   gap: 8px;

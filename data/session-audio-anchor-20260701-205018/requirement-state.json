@@ -12,7 +12,7 @@
       "在音频暂停于某个位置时允许用户添加锚点",
       "调整“回到开始”按钮行为，使其跳转到当前播放位置之前最近的锚点",
       "将原“回到开始”按钮改名为能反映新行为的文案",
-      "在进度条上轻量可视化展示锚点",
+      "在 waveform 上方的 anchor lane 中轻量可视化展示锚点",
       "支持删除已添加的锚点",
       "在播放器控制区提供 Add Anchor 入口"
     ],
@@ -45,30 +45,30 @@
     },
     {
       "title": "轻量可视化锚点",
-      "detail": "锚点需要以覆盖在 waveform 上的轻量竖线或小点标记展示，避免新增独立轨道或明显增加界面高度。标记视觉可以保持小，但点击区域需要足够大，便于打开删除 popover。",
+      "detail": "锚点需要在 waveform 上方的独立 anchor lane 中以轻量竖线或小点标记展示。红色引导线可以视觉延伸到 waveform 底部，但 Anchor 的交互命中区域必须限制在 anchor lane 内，避免干扰用户点击 waveform 主体来定位播放。",
       "priority": "must"
     },
     {
       "title": "删除锚点",
-      "detail": "用户可以删除已添加的锚点。点击进度条上的 Anchor 标记时，只打开一个轻量 popover，不改变当前播放位置；popover 中显示锚点时间和“Delete”操作。点击 popover 外部、播放继续、seek 到别的位置、或加载新音频时关闭打开中的 Anchor popover。不需要支持锚点命名、编辑或拖动调整位置。",
+      "detail": "用户可以删除已添加的锚点。点击 anchor lane 中的 Anchor 标记时，只打开一个轻量 popover，不改变当前播放位置；popover 中显示锚点时间和“Delete”操作。点击 popover 外部、播放继续、seek 到别的位置、或加载新音频时关闭打开中的 Anchor popover。不需要支持锚点命名、编辑或拖动调整位置。",
       "priority": "must"
     }
   ],
   "nonFunctionalRequirements": [
     {
       "title": "轻量界面",
-      "detail": "锚点可视化和删除交互应保持轻量，不显著干扰现有 audio player 的主要播放控制。",
+      "detail": "锚点可视化和删除交互应保持轻量。Anchor 的操作区域应与 waveform 主体分层，避免干扰用户点击 waveform 从特定时间点开始播放。",
       "priority": "should"
     },
     {
       "title": "轻量实现",
-      "detail": "Anchor 标记使用 React 自绘 overlay 实现，通过 anchor.time / duration 计算在 waveform 上的位置；不使用 WaveSurfer Regions plugin，以避免引入区间、拖动、resize 等不属于本版 Anchor 范围的行为。",
+      "detail": "Anchor 标记使用 React 自绘 anchor lane 实现，通过 anchor.time / duration 计算水平位置；不使用 WaveSurfer Regions plugin，以避免引入区间、拖动、resize 等不属于本版 Anchor 范围的行为。",
       "priority": "should"
     }
   ],
   "constraints": [
     "功能需要集成到现有 audio player 交互中",
-    "Anchor 标记使用 React overlay 自绘，不使用 WaveSurfer Regions plugin"
+    "Anchor 标记使用 React 自绘 anchor lane，不使用 WaveSurfer Regions plugin"
   ],
   "deliverables": [
     {
@@ -88,9 +88,9 @@
         "明确“回到开始”在不存在前置锚点时回到音频 0 秒",
         "明确当前时间已经在 0 秒时 Back to Anchor 仍可点击且不提示错误",
         "明确 Back to Anchor 跳转后保持原播放状态",
-        "明确锚点需要覆盖在 waveform 上轻量展示，不新增独立轨道",
-        "明确锚点标记视觉轻量但点击区域需要足够大",
-        "明确 Anchor 标记使用 React overlay 自绘，不使用 WaveSurfer Regions plugin",
+        "明确锚点需要在 waveform 上方的 anchor lane 中轻量展示",
+        "明确锚点引导线可视觉延伸到 waveform 底部，但点击区域限制在 anchor lane 内",
+        "明确 Anchor 标记使用 React 自绘 anchor lane，不使用 WaveSurfer Regions plugin",
         "明确点击 Anchor 标记只打开轻量 popover，不改变播放位置，popover 显示时间和 Delete 操作",
         "明确点击外部、播放继续、seek 到别的位置、或加载新音频时关闭 Anchor popover",
         "明确锚点只支持删除，不支持命名、编辑、拖动或持久化",
@@ -110,7 +110,7 @@
     "当前播放位置之前没有锚点时，点击“回到开始”会回到音频 0 秒",
     "当前时间已经在 0 秒时，Back to Anchor 仍可点击且不提示错误",
     "Back to Anchor 跳转后保持触发前的播放或暂停状态",
-    "用户能在进度条上看到轻量的锚点标记",
+    "用户能在 waveform 上方的 anchor lane 中看到轻量的锚点标记，并通过延伸线对齐 waveform 时间位置",
     "用户点击 Anchor 标记后可以通过轻量 popover 删除该锚点",
     "点击 popover 外部、播放继续、seek 到别的位置、或加载新音频时，打开中的 Anchor popover 会关闭",
     "刷新或重新打开音频后，之前添加的锚点不会保留"
@@ -118,7 +118,7 @@
   "timeline": "",
   "risks": [
     "“回到开始”原有语义变化可能影响已有用户习惯",
-    "轻量可视化需要在可发现性和界面复杂度之间平衡"
+    "独立 anchor lane 需要在可发现性、界面高度和 waveform 点击效率之间平衡"
   ],
   "openQuestions": [],
   "additionalNotes": []
