@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import WaveSurfer from 'wavesurfer.js';
 
 const ANCHOR_DUPLICATE_TOLERANCE_SECONDS = 0.1;
@@ -36,14 +36,23 @@ function formatSpeedLabel(speed: number) {
 
 export default function Waveform({ fileName, playbackRate, url }: WaveformProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const anchorLaneRef = useRef<HTMLDivElement | null>(null);
   const waveSurferRef = useRef<WaveSurfer | null>(null);
   const statusTimeoutRef = useRef<number | null>(null);
+  const dragStateRef = useRef<{
+    anchorId: string;
+    pointerId: number;
+    startX: number;
+    hasMoved: boolean;
+  } | null>(null);
+  const suppressNextAnchorClickRef = useRef(false);
   const [isReady, setIsReady] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [anchors, setAnchors] = useState<Anchor[]>([]);
   const [activeAnchorId, setActiveAnchorId] = useState<string | null>(null);
+  const [draggingAnchorId, setDraggingAnchorId] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState('');
 
   useEffect(() => {
@@ -57,7 +66,10 @@ export default function Waveform({ fileName, playbackRate, url }: WaveformProps)
     setDuration(0);
     setAnchors([]);
     setActiveAnchorId(null);
+    setDraggingAnchorId(null);
     setStatusMessage('');
+    dragStateRef.current = null;
+    suppressNextAnchorClickRef.current = false;
     if (statusTimeoutRef.current) {
       window.clearTimeout(statusTimeoutRef.current);
       statusTimeoutRef.current = null;
@@ -207,6 +219,44 @@ export default function Waveform({ fileName, playbackRate, url }: WaveformProps)
     seekToPreviousAnchor(true);
   };
 
+  const getAnchorTimeFromClientX = (clientX: number) => {
+    if (!anchorLaneRef.current || duration <= 0) {
+      return null;
+    }
+
+    const laneRect = anchorLaneRef.current.getBoundingClientRect();
+    if (laneRect.width <= 0) {
+      return null;
+    }
+
+    const nextTime = ((clientX - laneRect.left) / laneRect.width) * duration;
+    return Math.min(Math.max(nextTime, 0), duration);
+  };
+
+  const updateAnchorTime = (anchorId: string, nextTime: number) => {
+    const collidesWithAnotherAnchor = anchors.some((anchor) => (
+      anchor.id !== anchorId
+      && Math.abs(anchor.time - nextTime) < ANCHOR_DUPLICATE_TOLERANCE_SECONDS
+    ));
+
+    if (collidesWithAnotherAnchor) {
+      showStatusMessage('Anchor already exists here');
+      return false;
+    }
+
+    setAnchors((currentAnchors) => (
+      currentAnchors
+        .map((anchor) => (
+          anchor.id === anchorId
+            ? { ...anchor, time: nextTime }
+            : anchor
+        ))
+        .sort((firstAnchor, secondAnchor) => firstAnchor.time - secondAnchor.time)
+    ));
+
+    return true;
+  };
+
   const seekToPreviousAnchor = (allowStartFallback: boolean) => {
     if (!isReady || !waveSurferRef.current) {
       return;
@@ -234,9 +284,93 @@ export default function Waveform({ fileName, playbackRate, url }: WaveformProps)
   };
 
   const handleAnchorClick = (anchorId: string) => {
+    if (suppressNextAnchorClickRef.current) {
+      suppressNextAnchorClickRef.current = false;
+      return;
+    }
+
     setActiveAnchorId((currentAnchorId) => (
       currentAnchorId === anchorId ? null : anchorId
     ));
+  };
+
+  const handleAnchorPointerDown = (
+    anchorId: string,
+    event: ReactPointerEvent<HTMLButtonElement>,
+  ) => {
+    if (!isReady || !anchorLaneRef.current) {
+      return;
+    }
+
+    const anchor = anchors.find((currentAnchor) => currentAnchor.id === anchorId);
+    if (!anchor) {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    dragStateRef.current = {
+      anchorId,
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      hasMoved: false,
+    };
+    setDraggingAnchorId(anchorId);
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  const handleAnchorPointerMove = (
+    anchorId: string,
+    event: ReactPointerEvent<HTMLButtonElement>,
+  ) => {
+    const dragState = dragStateRef.current;
+    if (
+      !dragState
+      || dragState.anchorId !== anchorId
+      || dragState.pointerId !== event.pointerId
+    ) {
+      return;
+    }
+
+    const nextTime = getAnchorTimeFromClientX(event.clientX);
+    if (nextTime == null) {
+      return;
+    }
+
+    if (!dragState.hasMoved && Math.abs(event.clientX - dragState.startX) < 3) {
+      return;
+    }
+
+    dragState.hasMoved = true;
+    if (updateAnchorTime(anchorId, nextTime)) {
+      suppressNextAnchorClickRef.current = true;
+    }
+  };
+
+  const finishAnchorDrag = (
+    anchorId: string,
+    event: ReactPointerEvent<HTMLButtonElement>,
+  ) => {
+    const dragState = dragStateRef.current;
+    if (
+      !dragState
+      || dragState.anchorId !== anchorId
+      || dragState.pointerId !== event.pointerId
+    ) {
+      return;
+    }
+
+    if (dragState.hasMoved) {
+      suppressNextAnchorClickRef.current = true;
+    }
+
+    dragStateRef.current = null;
+    setDraggingAnchorId(null);
+
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
   };
 
   const handleDeleteAnchor = (anchorId: string) => {
@@ -262,16 +396,20 @@ export default function Waveform({ fileName, playbackRate, url }: WaveformProps)
 
       <div className="waveform-stage">
         {isReady && duration > 0 && (
-          <div className="anchor-lane" aria-label="Audio anchors">
+          <div ref={anchorLaneRef} className="anchor-lane" aria-label="Audio anchors">
             {anchors.map((anchor) => (
               <button
                 key={anchor.id}
                 type="button"
-                className="anchor-marker"
+                className={draggingAnchorId === anchor.id ? 'anchor-marker is-dragging' : 'anchor-marker'}
                 style={{ left: `${(anchor.time / duration) * 100}%` }}
                 title={`Anchor at ${formatTime(anchor.time)}`}
                 aria-label={`Anchor at ${formatTime(anchor.time)}`}
                 aria-expanded={activeAnchorId === anchor.id}
+                onPointerDown={(event) => handleAnchorPointerDown(anchor.id, event)}
+                onPointerMove={(event) => handleAnchorPointerMove(anchor.id, event)}
+                onPointerUp={(event) => finishAnchorDrag(anchor.id, event)}
+                onPointerCancel={(event) => finishAnchorDrag(anchor.id, event)}
                 onClick={(event) => {
                   event.stopPropagation();
                   handleAnchorClick(anchor.id);

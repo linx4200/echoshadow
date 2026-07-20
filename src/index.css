@@ -254,7 +254,8 @@ button {
   border-radius: 999px;
   background: rgba(220, 38, 38, 0.001);
   color: #dc2626;
-  cursor: pointer;
+  cursor: grab;
+  touch-action: none;
   transform: translateX(-50%);
   pointer-events: auto;
 }
@@ -300,6 +301,11 @@ button {
 .anchor-marker:hover,
 .anchor-marker:focus-visible {
   color: #b91c1c;
+}
+
+.anchor-marker.is-dragging {
+  z-index: 4;
+  cursor: grabbing;
 }
 
 .anchor-marker:hover::after,
