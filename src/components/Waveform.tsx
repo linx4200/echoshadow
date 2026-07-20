@@ -111,6 +111,34 @@ export default function Waveform({ fileName, playbackRate, url }: WaveformProps)
   }, [playbackRate]);
 
   useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (!isReady) {
+        return;
+      }
+
+      if (event.repeat) {
+        return;
+      }
+
+      if (event.code === 'Space') {
+        event.preventDefault();
+        handleTogglePlayback();
+        return;
+      }
+
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        seekToPreviousAnchor(false);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isReady, currentTime, anchors]);
+
+  useEffect(() => {
     if (isPlaying) {
       setActiveAnchorId(null);
     }
@@ -176,7 +204,15 @@ export default function Waveform({ fileName, playbackRate, url }: WaveformProps)
   };
 
   const handleReturnToAnchor = () => {
+    seekToPreviousAnchor(true);
+  };
+
+  const seekToPreviousAnchor = (allowStartFallback: boolean) => {
     if (!isReady || !waveSurferRef.current) {
+      return;
+    }
+
+    if (!allowStartFallback && Math.abs(currentTime) < ANCHOR_NAVIGATION_EPSILON_SECONDS) {
       return;
     }
 
